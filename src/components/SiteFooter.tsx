@@ -60,6 +60,9 @@ export async function SiteFooter() {
           <Link href="/trains" className="hover:text-rail-deep">
             Trains
           </Link>
+          <Link href="/releases" className="hover:text-rail-deep">
+            Release notes
+          </Link>
           <a
             href="https://amtraker.com"
             className="hover:text-rail-deep"

@@ -192,7 +192,13 @@ export async function getTrains(): Promise<Train[]> {
 
 export async function getTrain(numberOrId: string): Promise<Train | undefined> {
   const board = await getLiveBoard();
-  const key = decodeURIComponent(numberOrId);
+  // A malformed escape (e.g. "/trains/%E0%A4%A") must not throw and 500 the page.
+  let key = numberOrId;
+  try {
+    key = decodeURIComponent(numberOrId);
+  } catch {
+    // Keep the raw value; it simply won't match a train.
+  }
   const byId = board.trains.find((t) => t.id === key);
   if (byId) return byId;
   return pickBestTrain(board.trains.filter((t) => t.number === key));

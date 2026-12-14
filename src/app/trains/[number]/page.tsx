@@ -183,7 +183,7 @@ async function TrainBody({ number }: { number: string }) {
             Stops
           </h2>
           <div className="mt-4 rounded-xl border border-line bg-paper px-4 py-2 sm:px-5">
-            <TrainTimeline stops={train.stops} />
+            <TrainTimeline stops={train.stops} status={train.status} />
           </div>
         </section>
 

@@ -15,6 +15,7 @@ import {
   getSystemTotals,
 } from "@/lib/amtrak/board";
 import { countLine } from "@/lib/format";
+import { currentVersion } from "@/lib/releases";
 
 async function HeroSearch() {
   const board = await getLiveBoard();
@@ -170,7 +171,14 @@ export default function HomePage() {
             >
               Amtraker
             </a>
-            .
+            .{" "}
+            <Link
+              href="/releases"
+              className="whitespace-nowrap font-mono text-xs text-ink-soft underline-offset-2 hover:text-rail-deep hover:underline"
+              title="Release notes"
+            >
+              v{currentVersion} · Release notes
+            </Link>
           </p>
 
           <div className="relative z-30 mt-6 sm:mt-7">
