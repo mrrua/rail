@@ -25,7 +25,7 @@ export const releases: Release[] = [
       "The stop list on a finished train no longer points at a “next stop”.",
       "The version number and these release notes are now on the homepage.",
       "Rebuilt the Amtraker data mapping and the stop timeline.",
-      "Added a Dockerfile for deploys.",
+      "Deploys now build the app inside a small, self-contained image.",
       "After a new deploy, pages left open reload cleanly instead of failing.",
       "Upgraded Next.js to 16.5.1 for security fixes.",
     ],

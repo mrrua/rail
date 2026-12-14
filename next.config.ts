@@ -23,6 +23,8 @@ function deploymentId(): string {
 
 const nextConfig: NextConfig = {
   deploymentId: deploymentId(),
+  // Self-contained server for the Docker image (see Dockerfile).
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -2,7 +2,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Train } from "../types";
 
-const FILE = path.join(process.cwd(), "data", "retained-board.json");
+// CARAVELA_DATA is the host's durable folder (kept across deploys).
+const FILE = path.join(
+  process.env.CARAVELA_DATA || path.join(process.cwd(), "data"),
+  "retained-board.json",
+);
 const MAX_AGE_MS = 30 * 60 * 60 * 1000;
 const MIN_FRESH = 20;
 
