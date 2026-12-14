@@ -15,6 +15,8 @@ import { retainTrains } from "./retain";
 
 export type LiveBoard = {
   source: "live" | "fallback";
+  // Successful train-feed receipt time, NOT a train's source/report timestamp.
+  // Empty when no successful response has been received.
   updatedAt: string;
   trains: Train[];
   routes: RouteSummary[];
@@ -42,7 +44,7 @@ function getBoardCache(): BoardCache {
 function emptyBoard(error?: string): LiveBoard {
   return {
     source: "fallback",
-    updatedAt: new Date().toISOString(),
+    updatedAt: "",
     trains: [],
     routes: catalogRoutes.map((r) => ({ ...r, active: 0, complete: 0, pending: 0 })),
     stations: [],
@@ -74,7 +76,7 @@ async function buildLiveBoard(): Promise<LiveBoard> {
       fetchAmtrakerTrains(),
       fetchAmtrakerStations(),
     ]);
-    const rawTrains = Object.values(trainResponse)
+    const rawTrains = Object.values(trainResponse.trains)
       .flat()
       .filter((t) => t.provider === "Amtrak" || t.providerShort === "AMTK");
     const trains = await retainTrains(rawTrains.map(mapTrain));
@@ -102,10 +104,14 @@ async function buildLiveBoard(): Promise<LiveBoard> {
       }
     }
 
-    const updatedAt =
-      trains.map((t) => t.updatedAt).filter(Boolean).sort().at(-1) ??
-      new Date().toISOString();
-    return { source: "live", updatedAt, trains, routes, stations, stationByCode };
+    return {
+      source: "live",
+      updatedAt: trainResponse.fetchedAt,
+      trains,
+      routes,
+      stations,
+      stationByCode,
+    };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown Amtraker error";
     console.error("[amtraker]", message);
@@ -129,7 +135,7 @@ export async function getLiveBoard(): Promise<LiveBoard> {
   const previous = cache.board;
   cache.refreshing = buildLiveBoard()
     .then((fresh) => {
-      // Keep the last good data if the upstream is temporarily unavailable.
+      // Keep the last good data AND its receipt time if upstream is unavailable.
       cache.board = fresh.source === "live" || !previous
         ? fresh
         : { ...previous, error: fresh.error };

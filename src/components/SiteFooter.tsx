@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getBoardMeta } from "@/lib/amtrak/board";
-import { formatUpdatedAt } from "@/lib/format";
+import { LocalTime } from "./LocalTime";
 
 export async function SiteFooter() {
   const meta = await getBoardMeta();
@@ -34,10 +34,21 @@ export async function SiteFooter() {
               your own risk.
             </p>
           </div>
-          <p suppressHydrationWarning className="font-mono text-xs text-ink-soft/90">
-            {meta.source === "live" ? "Updated" : "Last check"}{" "}
-            {formatUpdatedAt(meta.updatedAt)}
-          </p>
+          <div className="font-mono text-xs text-ink-soft/90">
+            {meta.source === "live" && meta.updatedAt ? (
+              <>
+                <p>Feed fetched at <LocalTime value={meta.updatedAt} full /></p>
+                <p className="mt-1 font-sans">Individual train reports may be older.</p>
+              </>
+            ) : (
+              <p>No successful feed fetch yet.</p>
+            )}
+            {meta.error ? (
+              <p className="mt-1 font-sans text-bad">
+                {meta.source === "live" ? "Refresh failed; showing cached data." : "Feed unavailable."}
+              </p>
+            ) : null}
+          </div>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
           <Link href="/routes" className="hover:text-rail-deep">

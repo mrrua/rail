@@ -9,6 +9,7 @@ const USER_AGENT = "Rail/0.1 (https://github.com/local/rail; Amtrak status UI)";
 
 async function amtrakerGet<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
+    cache: "no-store",
     headers: {
       Accept: "application/json",
       "User-Agent": USER_AGENT,
@@ -22,11 +23,17 @@ async function amtrakerGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function fetchAmtrakerTrains(): Promise<AmtrakerTrainResponse> {
+export async function fetchAmtrakerTrains(): Promise<{
+  trains: AmtrakerTrainResponse;
+  fetchedAt: string;
+}> {
   "use cache";
   cacheTag("amtraker-trains");
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
-  return amtrakerGet<AmtrakerTrainResponse>("/trains");
+  const trains = await amtrakerGet<AmtrakerTrainResponse>("/trains");
+  // Cache the receipt time WITH the response. Reusing this response must not
+  // advance the displayed fetch time, even when the normalized board rebuilds.
+  return { trains, fetchedAt: new Date().toISOString() };
 }
 
 export async function fetchAmtrakerStations(): Promise<AmtrakerStationResponse> {

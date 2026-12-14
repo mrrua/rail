@@ -2,11 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 
-// Resolve the timezone in the browser so server rendering is deterministic and
-// the hydrated view can use the viewer's actual system timezone.
+// Do not show a server-local/UTC clock face while waiting for hydration: it
+// could be mistaken for the viewer's local time. No polling or timer is needed.
 const subscribe = () => () => {};
-const serverZone = () => "UTC";
-function browserZone() {
+const serverZone = (): string | null => null;
+function browserZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -41,6 +41,15 @@ export function LocalTime({ value, full = false }: { value?: string; full?: bool
   }
 
   const date = new Date(value);
+  if (!zone) {
+    return (
+      <time dateTime={date.toISOString()} aria-busy="true">
+        <span className="text-ink-soft">Loading local time…</span>
+        <noscript> {date.toISOString()} (UTC; enable JavaScript for your local timezone)</noscript>
+      </time>
+    );
+  }
+
   return (
     <time dateTime={date.toISOString()} title={`${formatter(zone, true).format(date)} (${zone})`}>
       {formatter(zone, full).format(date)}
@@ -52,7 +61,11 @@ export function TimezoneNote() {
   const zone = useSyncExternalStore(subscribe, browserZone, serverZone);
   return (
     <p className="text-xs leading-relaxed text-ink-soft">
-      {zone === "UTC" ? "Times shown in UTC." : `Times shown in your timezone: ${zone.replace(/_/g, " ")}.`}
+      {!zone
+        ? "Detecting your browser’s timezone…"
+        : zone === "UTC"
+          ? "Times shown in your timezone: UTC."
+          : `Times shown in your timezone: ${zone.replace(/_/g, " ")}.`}
       {" "}Dates and timezone labels are included for overnight trips.
     </p>
   );

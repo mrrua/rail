@@ -3,14 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { TrainStatusPill } from "@/components/StatusPill";
 import { TrainTimeline } from "@/components/TrainTimeline";
+import { LocalTime } from "@/components/LocalTime";
 import { getLiveBoard, getTrain } from "@/lib/amtrak/board";
-import { formatPunctuality, formatUpdatedAt } from "@/lib/format";
+import { formatPunctuality } from "@/lib/format";
+import { trainMetadata } from "@/lib/train-preview";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/trains/[number]">): Promise<Metadata> {
   const { number } = await params;
-  return { title: `Train ${number}` };
+  return trainMetadata(number);
 }
 
 async function TrainFromParams({
@@ -77,8 +79,8 @@ async function TrainBody({ number }: { number: string }) {
           <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-ink">
             Train {train.number}
           </h1>
-          <p suppressHydrationWarning className="mt-2 text-sm text-ink-soft">
-            {train.id} · Updated {formatUpdatedAt(train.updatedAt)}
+          <p className="mt-2 text-sm text-ink-soft">
+            {train.id} · Train last reported at <LocalTime value={train.updatedAt} full />
           </p>
         </div>
         <TrainStatusPill status={train.status} />
@@ -110,7 +112,7 @@ async function TrainBody({ number }: { number: string }) {
             {origin?.name ?? train.originCode}
           </Link>
           <p className="mt-1 font-mono text-sm text-ink-soft">
-            {train.originTime}
+            <LocalTime value={train.originTime} />
             {train.originDate ? ` · ${train.originDate}` : null}
           </p>
         </div>
@@ -201,7 +203,7 @@ async function TrainBody({ number }: { number: string }) {
                   className="flex gap-3 border-b border-line/70 px-4 py-3 last:border-b-0"
                 >
                   <span className="shrink-0 font-mono text-xs text-ink-soft">
-                    {p.time}
+                    <LocalTime value={p.time} />
                   </span>
                   <div>
                     <p className="text-sm text-ink">{p.description}</p>

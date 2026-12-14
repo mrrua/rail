@@ -21,11 +21,12 @@ const title = "Rail: live Amtrak train status";
 const description =
   "Unofficial Amtrak status. Look up a route, a station, or a train number.";
 
+// Social crawlers require publicly reachable, absolute image URLs.
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
   (process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
-    : "http://127.0.0.1:3002");
+    : "https://rail.patat.one");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -74,6 +75,7 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         alt: "Rail: live Amtrak train status",
+        type: "image/png",
       },
     ],
   },
@@ -81,7 +83,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: ["/og.png"],
+    images: [{ url: "/og.png", alt: "Rail: live Amtrak train status" }],
   },
   other: {
     "mobile-web-app-capable": "yes",
