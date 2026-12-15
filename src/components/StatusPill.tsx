@@ -1,4 +1,4 @@
-import { punctualityTone, shortPunctuality, statusLabel } from "@/lib/format";
+import { formatPunctuality, punctualityTone, statusLabel } from "@/lib/format";
 import type { Punctuality, TrainStatus } from "@/lib/types";
 
 const toneClass = {
@@ -12,9 +12,9 @@ export function PunctualityPill({ value }: { value: Punctuality }) {
   const tone = punctualityTone(value);
   return (
     <span
-      className={`inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide ${toneClass[tone]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${toneClass[tone]}`}
     >
-      {shortPunctuality(value)}
+      {formatPunctuality(value)}
     </span>
   );
 }

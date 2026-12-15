@@ -55,6 +55,7 @@ export async function retainTrains(fresh: Train[]): Promise<Train[]> {
         ...train,
         status: "complete",
         hasRecentUpdate: false,
+        quietMinutes: undefined,
         speedMph: undefined,
       });
       continue;

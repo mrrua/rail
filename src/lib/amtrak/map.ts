@@ -52,14 +52,11 @@ function timestamp(value: string | null | undefined): string | undefined {
 export function punctualityFromTimes(
   actualOrEst: string | null | undefined,
   scheduled: string | null | undefined,
-  state: StopState,
 ): Punctuality {
   const actual = timestamp(actualOrEst);
   const sch = timestamp(scheduled);
-  if (!actual || !sch) {
-    return state === "upcoming" || state === "en_route"
-      ? { kind: "scheduled" } : { kind: "on_time" };
-  }
+  // Without both times there is nothing to compare, so never claim "on time".
+  if (!actual || !sch) return { kind: "scheduled" };
   const delta = Math.round((Date.parse(actual) - Date.parse(sch)) / 60000);
   if (Math.abs(delta) <= 2) return { kind: "on_time" };
   return delta < 0 ? { kind: "early", minutes: -delta } : { kind: "late", minutes: delta };
@@ -79,8 +76,10 @@ function mapDirection(heading: string, origin: string, dest: string): Train["dir
 }
 
 function mapStop(stop: AmtrakerStop, eventCode: string): StopEvent {
+  // Amtraker also uses "Station" for stops it has no times for. Those are not
+  // trains standing at a platform.
   const state: StopState = stop.status === "Departed" ? "departed"
-    : stop.status === "Station" ? "arrived"
+    : stop.status === "Station" && (stop.arr || stop.dep) ? "arrived"
     : stop.status === "Enroute" && stop.code === eventCode ? "en_route" : "upcoming";
   // At a station only arrival is actual; departure is still an estimate.
   const departed = state === "departed";
@@ -90,7 +89,7 @@ function mapStop(stop: AmtrakerStop, eventCode: string): StopEvent {
   return {
     stationCode: stop.code, stationName: stop.name, state,
     timezone: stop.tz,
-    punctuality: punctualityFromTimes(ref, scheduled, state),
+    punctuality: punctualityFromTimes(ref, scheduled),
     scheduledArrival: timestamp(stop.schArr),
     scheduledDeparture: timestamp(stop.schDep),
     actualArrival: departed || arrived ? timestamp(stop.arr) : undefined,
@@ -100,7 +99,60 @@ function mapStop(stop: AmtrakerStop, eventCode: string): StopEvent {
   };
 }
 
-export function mapTrain(raw: AmtrakerTrain): Train {
+function mapStops(raw: AmtrakerTrain): StopEvent[] {
+  const stops = raw.stations.map((s) => mapStop(s, raw.eventCode));
+  const reached = stops.findLastIndex((s) => s.state !== "upcoming");
+  return stops.map((stop, i) => {
+    // A stop with no report is behind the train once any later stop has been reached.
+    if (i < reached && stop.state === "upcoming") return { ...stop, state: "departed" };
+    // The feed often estimates leaving as soon as the train arrives early, but
+    // trains wait for their scheduled departure. Never tell someone to miss one.
+    const { estimatedDeparture: estimate, scheduledDeparture: scheduled } = stop;
+    if (i < stops.length - 1 && estimate && scheduled && estimate < scheduled) {
+      return { ...stop, estimatedDeparture: scheduled };
+    }
+    return stop;
+  });
+}
+
+function mapAlerts(raw: AmtrakerTrain): string[] {
+  const alerts = (raw.alerts ?? []).map((a) => a?.message?.trim()).filter((m) => !!m);
+  const status = raw.statusMsg?.trim();
+  if (status) {
+    alerts.push(/^service disruption$/i.test(status)
+      ? "Amtrak reports a service disruption for this train. Some times may be missing or wrong."
+      : status);
+  }
+  return [...new Set(alerts)];
+}
+
+const QUIET_AFTER_MINUTES = 20;
+
+/**
+ * Measured against the feed's fetch time, not the viewer's clock, so a page
+ * left open does not accuse the train of going quiet.
+ */
+function quietMinutes(reportedAt: string | undefined, fetchedAt: string): number | undefined {
+  if (!reportedAt) return undefined;
+  const minutes = Math.floor((Date.parse(fetchedAt) - Date.parse(reportedAt)) / 60000);
+  return minutes >= QUIET_AFTER_MINUTES ? minutes : undefined;
+}
+
+/** How the train is doing now: where it is, else its next stop, else the last one it left. */
+export function currentPunctuality(train: Train): Punctuality {
+  const { stops, status } = train;
+  if (status === "pending" && stops[0]) {
+    return punctualityFromTimes(stops[0].estimatedDeparture, stops[0].scheduledDeparture);
+  }
+  const next = status === "complete" ? undefined
+    : stops.find((s) => s.state === "arrived" || s.state === "en_route")
+      ?? stops.find((s) => s.state === "upcoming");
+  if (next && next.punctuality.kind !== "scheduled") return next.punctuality;
+  return stops.findLast((s) => s.state === "departed" && s.punctuality.kind !== "scheduled")
+    ?.punctuality ?? { kind: "scheduled" };
+}
+
+export function mapTrain(raw: AmtrakerTrain, fetchedAt: string): Train {
   const first = raw.stations[0];
   const speed = typeof raw.velocity === "number" && raw.velocity > 0 ? Math.round(raw.velocity) : undefined;
   const locationLabel = raw.trainState === "Predeparture"
@@ -109,6 +161,8 @@ export function mapTrain(raw: AmtrakerTrain): Train {
     : raw.eventName ? `Near ${raw.eventName} [${raw.eventCode}]` : undefined;
   const number = String(raw.trainNumRaw || raw.trainNum);
   const catalog = routeByNumber.get(number);
+  // Before departure the feed's report time is a placeholder, often in the future.
+  const reportedAt = raw.trainState === "Predeparture" ? undefined : timestamp(raw.lastValTS);
   return {
     id: raw.trainID, number,
     routeSlug: catalog?.slug ?? slugifyRoute(raw.routeName),
@@ -119,7 +173,10 @@ export function mapTrain(raw: AmtrakerTrain): Train {
     originTime: timestamp(first?.dep || first?.schDep || first?.schArr) ?? "–",
     originDate: "", speedMph: speed, locationLabel,
     updatedAt: raw.updatedAt || raw.lastValTS,
-    stops: raw.stations.map((s) => mapStop(s, raw.eventCode)),
+    reportedAt,
+    quietMinutes: raw.trainState === "Active" ? quietMinutes(reportedAt, fetchedAt) : undefined,
+    alerts: mapAlerts(raw),
+    stops: mapStops(raw),
     positions: raw.trainState === "Active" && locationLabel ? [{
       time: timestamp(raw.lastValTS) ?? timestamp(raw.updatedAt) ?? "–",
       description: locationLabel, speedMph: speed,
@@ -152,27 +209,41 @@ export function buildRouteSummaries(trains: Train[]): RouteSummary[] {
   return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Every train that has called here or still will, not only the next one due. */
 export function buildStationBoard(code: string, trains: Train[]): StationBoardItem[] {
   const items: StationBoardItem[] = [];
   for (const train of trains) {
     const index = train.stops.findIndex((s) => s.stationCode === code.toUpperCase());
     if (index < 0) continue;
     const stop = train.stops[index];
+    const base = {
+      trainNumber: train.number, routeName: train.routeName, trainId: train.id,
+      hasAlert: Boolean(train.alerts?.length), quietMinutes: train.quietMinutes,
+    };
     if (stop.state === "departed") {
-      items.push({ trainNumber: train.number, routeName: train.routeName,
-        time: stop.actualDeparture || stop.actualArrival || "–", punctuality: stop.punctuality,
-        kind: "departed", trainId: train.id });
+      items.push({ ...base, kind: "departed", punctuality: stop.punctuality,
+        time: stop.actualDeparture || stop.actualArrival || stop.scheduledDeparture || stop.scheduledArrival });
       continue;
     }
-    if (train.status === "complete") continue;
-    const next = train.stops.findIndex((s) => s.state === "en_route" || s.state === "arrived" || s.state === "upcoming");
-    if (stop.state !== "en_route" && stop.state !== "arrived" && index !== next) continue;
-    items.push({ trainNumber: train.number, routeName: train.routeName,
-      time: stop.actualArrival || stop.estimatedArrival || stop.estimatedDeparture || stop.scheduledArrival || stop.scheduledDeparture || "–",
-      punctuality: stop.punctuality, kind: "arriving", trainId: train.id });
+    if (train.status === "complete" || stop.state === "skipped") continue;
+
+    const arrival = stop.actualArrival || stop.estimatedArrival;
+    const scheduledDeparture = stop.scheduledDeparture || stop.scheduledArrival;
+    const terminates = index === train.stops.length - 1;
+    // People board by departure time. The last stop only has an arrival.
+    const time = terminates
+      ? arrival || stop.scheduledArrival || scheduledDeparture
+      : stop.estimatedDeparture || arrival || scheduledDeparture;
+    items.push({ ...base, kind: "arriving", time, terminates,
+      atStation: stop.state === "arrived",
+      arrivalTime: !terminates && index > 0 && arrival !== time ? arrival : undefined,
+      punctuality: terminates || !stop.estimatedDeparture
+        ? stop.punctuality
+        : punctualityFromTimes(stop.estimatedDeparture, scheduledDeparture) });
   }
   // Sort instants, not clock faces (which break at midnight).
-  return items.sort((a, b) => (Date.parse(a.time) || 0) - (Date.parse(b.time) || 0));
+  const at = (item: StationBoardItem) => (item.time && Date.parse(item.time)) || 0;
+  return items.sort((a, b) => at(a) - at(b));
 }
 
 export function buildRouteMatrix(trains: Train[]): {

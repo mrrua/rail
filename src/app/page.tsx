@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DataSourceBadge } from "@/components/DataSourceBadge";
 import { HeroRails } from "@/components/HeroRails";
+import { TrainFlags } from "@/components/TrainNotices";
 import { RouteStatusTable } from "@/components/RouteStatusTable";
 import {
   TrainSearch,
@@ -14,6 +15,7 @@ import {
   getRoutes,
   getSystemTotals,
 } from "@/lib/amtrak/board";
+import { currentPunctuality } from "@/lib/amtrak/map";
 import { countLine } from "@/lib/format";
 import { currentVersion } from "@/lib/releases";
 
@@ -122,6 +124,11 @@ async function SystemStatus() {
                     <span className="text-sm text-ink-soft">
                       {train.locationLabel ?? "No position yet"}
                     </span>
+                    <TrainFlags
+                      hasAlert={Boolean(train.alerts?.length)}
+                      quietMinutes={train.quietMinutes}
+                      punctuality={currentPunctuality(train)}
+                    />
                     {typeof train.speedMph === "number" ? (
                       <span className="ml-auto font-mono text-xs font-semibold text-signal">
                         {train.speedMph} mph

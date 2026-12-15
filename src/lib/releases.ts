@@ -15,6 +15,22 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.3.0",
+    date: "2026-12-15",
+    summary: "Full station boards, service alerts, and delays at a glance.",
+    changes: [
+      "Station boards now list every train still on its way, not only the next one due, with departure times.",
+      "Amtrak service alerts now show on the train page, and trains with one are marked in lists.",
+      "The homepage, route pages, and station boards now show how late each train is.",
+      "Status labels are now in plain words, such as “5m late” instead of “5m lt”.",
+      "Train pages now say how long ago the train last reported, and warn when a running train has been quiet for 20 minutes or more.",
+      "Fixed the last reported time, which showed when the feed was rebuilt instead of when the train reported.",
+      "Fixed trains showing as “at station” at stops that have no times.",
+      "Fixed the schedule table on route pages, which showed raw timestamps instead of local times.",
+      "Estimated departures are no longer shown earlier than the scheduled time, since trains wait for it.",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-12-14",
     summary: "Local times, share previews, and release notes.",

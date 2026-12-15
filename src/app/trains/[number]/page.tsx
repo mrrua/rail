@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { TrainStatusPill } from "@/components/StatusPill";
 import { TrainTimeline } from "@/components/TrainTimeline";
 import { LocalTime } from "@/components/LocalTime";
+import { LastReported } from "@/components/LastReported";
+import { TrainNotices } from "@/components/TrainNotices";
 import { getLiveBoard, getTrain } from "@/lib/amtrak/board";
 import { formatPunctuality } from "@/lib/format";
 import { trainMetadata } from "@/lib/train-preview";
@@ -80,11 +82,21 @@ async function TrainBody({ number }: { number: string }) {
             Train {train.number}
           </h1>
           <p className="mt-2 text-sm text-ink-soft">
-            {train.id} · Train last reported at <LocalTime value={train.updatedAt} full />
+            {train.id} ·{" "}
+            {train.status === "pending" ? (
+              "Not departed yet"
+            ) : (
+              <LastReported
+                reportedAt={train.reportedAt ?? train.updatedAt}
+                fetchedAt={train.status === "active" ? board.updatedAt : undefined}
+              />
+            )}
           </p>
         </div>
         <TrainStatusPill status={train.status} />
       </div>
+
+      <TrainNotices alerts={train.alerts} quietMinutes={train.quietMinutes} />
 
       {siblings.length > 0 ? (
         <p className="mt-4 text-sm text-ink-soft">
@@ -132,7 +144,8 @@ async function TrainBody({ number }: { number: string }) {
             Position
           </p>
           <p className="mt-1 text-sm text-ink">
-            {train.locationLabel ?? "Not out yet"}
+            {train.locationLabel ??
+              (train.status === "pending" ? "Not out yet" : "No position yet")}
           </p>
           {typeof train.speedMph === "number" ? (
             <p className="mt-1 font-mono text-sm text-rail-deep">
@@ -153,7 +166,7 @@ async function TrainBody({ number }: { number: string }) {
         {nextStop ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
             <span className="text-ink-soft">
-              {currentStop ? "At" : "Next"}
+              {nextStop.state === "arrived" ? "At" : "Next"}
             </span>
             <Link
               href={`/stations/${nextStop.stationCode}`}

@@ -46,7 +46,7 @@ async function StationBody({ code }: { code: string }) {
       </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <StationBoard title="Arriving trains" items={arriving} />
+        <StationBoard title="Upcoming trains" items={arriving} />
         <StationBoard title="Departed trains" items={departed} />
       </div>
 

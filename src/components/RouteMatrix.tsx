@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { RouteMatrixColumn, RouteMatrixRow } from "@/lib/types";
+import { LocalTime } from "./LocalTime";
 import { PunctualityPill } from "./StatusPill";
 
 export function RouteMatrix({
@@ -71,8 +72,8 @@ export function RouteMatrix({
                       <span className="text-ink-soft/30">·</span>
                     ) : (
                       <div className="inline-flex flex-col items-center gap-1">
-                        <span className="font-mono tabular-nums text-ink">
-                          {cell.time}
+                        <span className="whitespace-nowrap font-mono text-xs tabular-nums text-ink">
+                          <LocalTime value={cell.time} />
                         </span>
                         {cell.punctuality ? (
                           <PunctualityPill value={cell.punctuality} />

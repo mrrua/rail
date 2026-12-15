@@ -79,7 +79,9 @@ async function buildLiveBoard(): Promise<LiveBoard> {
     const rawTrains = Object.values(trainResponse.trains)
       .flat()
       .filter((t) => t.provider === "Amtrak" || t.providerShort === "AMTK");
-    const trains = await retainTrains(rawTrains.map(mapTrain));
+    const trains = await retainTrains(
+      rawTrains.map((raw) => mapTrain(raw, trainResponse.fetchedAt)),
+    );
     const routes = mergeRouteCatalog(buildRouteSummaries(trains));
     const stations = Object.values(stationResponse)
       .filter((s) => Boolean(s?.code))

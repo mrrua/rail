@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { StationBoardItem } from "@/lib/types";
-import { PunctualityPill } from "./StatusPill";
+import { TrainFlags } from "./TrainNotices";
 import { LocalTime } from "./LocalTime";
 
 export function StationBoard({
@@ -29,18 +29,18 @@ export function StationBoard({
       <ul className="divide-y divide-line/50">
         {items.map((item) => (
           <li
-            key={`${item.kind}-${item.trainNumber}-${item.time}-${item.trainId ?? ""}`}
-            className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-rail/[0.04] sm:px-5"
+            key={`${item.kind}-${item.trainId ?? item.trainNumber}`}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-rail/[0.04] sm:px-5"
           >
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-[1_1_12rem]">
+              <div className="flex items-center gap-2">
                 <Link
                   href={`/trains/${item.trainId ?? item.trainNumber}`}
                   className="min-h-11 inline-flex items-center font-mono text-base font-semibold text-ink hover:text-rail-deep"
                 >
                   {item.trainNumber}
                 </Link>
-                <span className="truncate text-sm text-ink-soft">
+                <span className="min-w-0 text-sm text-ink-soft">
                   {item.routeName}
                   {item.fromLabel && item.toLabel
                     ? ` · ${item.fromLabel} → ${item.toLabel}`
@@ -48,9 +48,27 @@ export function StationBoard({
                 </span>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="font-mono text-sm tabular-nums"><LocalTime value={item.time} /></span>
-              <PunctualityPill value={item.punctuality} />
+            <div className="flex flex-[0_1_15rem] flex-col gap-1">
+              <p className="text-sm text-ink">
+                {item.kind === "arriving" ? (
+                  <span className="mr-1.5 text-xs text-ink-soft">
+                    {item.terminates ? "Arrives" : "Departs"}
+                  </span>
+                ) : null}
+                <span className="font-mono tabular-nums"><LocalTime value={item.time} /></span>
+              </p>
+              {item.atStation ? (
+                <p className="text-xs font-semibold text-signal">At station now</p>
+              ) : item.arrivalTime ? (
+                <p className="text-xs text-ink-soft">
+                  Arrives <LocalTime value={item.arrivalTime} />
+                </p>
+              ) : null}
+              <TrainFlags
+                hasAlert={item.hasAlert}
+                quietMinutes={item.quietMinutes}
+                punctuality={item.punctuality}
+              />
             </div>
           </li>
         ))}

@@ -1,36 +1,20 @@
 import type { Punctuality, TrainStatus } from "./types";
 
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const rest = minutes % 60;
+  return rest ? `${Math.floor(minutes / 60)}h ${rest}m` : `${Math.floor(minutes / 60)}h`;
+}
+
 export function formatPunctuality(p: Punctuality): string {
   switch (p.kind) {
     case "on_time":
       return "On time";
     case "early":
-      return p.minutes >= 60
-        ? `${Math.floor(p.minutes / 60)}h ${p.minutes % 60}m early`
-        : `${p.minutes}m early`;
     case "late":
-      return p.minutes >= 60
-        ? `${Math.floor(p.minutes / 60)}h ${p.minutes % 60}m late`
-        : `${p.minutes}m late`;
+      return `${formatDuration(p.minutes)} ${p.kind}`;
     case "scheduled":
       return "Scheduled";
-  }
-}
-
-export function shortPunctuality(p: Punctuality): string {
-  switch (p.kind) {
-    case "on_time":
-      return "on tm";
-    case "early":
-      return p.minutes >= 60
-        ? `${Math.floor(p.minutes / 60)}h ${p.minutes % 60}m er`
-        : `${p.minutes}m er`;
-    case "late":
-      return p.minutes >= 60
-        ? `${Math.floor(p.minutes / 60)}h ${p.minutes % 60}m lt`
-        : `${p.minutes}m lt`;
-    case "scheduled":
-      return "sch";
   }
 }
 

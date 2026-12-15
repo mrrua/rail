@@ -64,6 +64,12 @@ export interface Train {
   stops: StopEvent[];
   positions: PositionUpdate[];
   hasRecentUpdate?: boolean;
+  /** When the train itself last reported. Unlike updatedAt, this is not the feed's rebuild time. */
+  reportedAt?: string;
+  /** Minutes without a report when the feed was fetched. Set only when a running train has gone quiet. */
+  quietMinutes?: number;
+  /** Service alerts from Amtrak, ready to show. */
+  alerts?: string[];
   heading?: string;
   provider?: string;
 }
@@ -71,9 +77,16 @@ export interface Train {
 export interface StationBoardItem {
   trainNumber: string;
   routeName: string;
-  time: string;
+  time?: string;
+  /** Estimated or actual arrival, when the train waits here before `time`. */
+  arrivalTime?: string;
+  /** True when the train ends here, so `time` is an arrival. */
+  terminates?: boolean;
+  atStation?: boolean;
   punctuality: Punctuality;
   kind: "arriving" | "departed";
+  hasAlert?: boolean;
+  quietMinutes?: number;
   trainId?: string;
   fromLabel?: string;
   toLabel?: string;

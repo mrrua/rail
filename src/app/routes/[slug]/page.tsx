@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RouteMatrix } from "@/components/RouteMatrix";
 import { TrainStatusPill } from "@/components/StatusPill";
+import { TrainFlags } from "@/components/TrainNotices";
 import {
   getLiveBoard,
   getRoute,
   routeMatrix,
   trainsForRoute,
 } from "@/lib/amtrak/board";
+import { currentPunctuality } from "@/lib/amtrak/map";
 import { routes as catalogRoutes } from "@/lib/data/routes";
 import { countLine } from "@/lib/format";
 
@@ -91,6 +93,13 @@ async function RouteBody({ slug }: { slug: string }) {
                     {train.locationLabel ? (
                       <p className="mt-2 text-sm text-ink">{train.locationLabel}</p>
                     ) : null}
+                    <div className="mt-2">
+                      <TrainFlags
+                        hasAlert={Boolean(train.alerts?.length)}
+                        quietMinutes={train.quietMinutes}
+                        punctuality={currentPunctuality(train)}
+                      />
+                    </div>
                   </Link>
                 </li>
               );
