@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLiveBoard, getTrain } from "@/lib/amtrak/board";
+import { shareMetadata } from "@/lib/share-metadata";
 
 /** Share cards deliberately omit volatile ETAs: social sites cache previews. */
 export async function getTrainPreview(key: string) {
@@ -25,32 +26,10 @@ export async function getTrainPreview(key: string) {
 
 export async function trainMetadata(key: string): Promise<Metadata> {
   const preview = await getTrainPreview(key);
-  const path = `/trains/${encodeURIComponent(key)}`;
-  const image = {
-    url: `${path}/share-image`,
-    width: 1200,
-    height: 630,
-    alt: `${preview.title}${preview.journey ? `: ${preview.journey}` : ""} · Rail`,
-    type: "image/png",
-  };
-  return {
+  return shareMetadata({
     title: preview.title,
     description: preview.description,
-    alternates: { canonical: path },
-    openGraph: {
-      type: "website",
-      siteName: "Rail",
-      locale: "en_US",
-      url: path,
-      title: `${preview.title} · Rail`,
-      description: preview.description,
-      images: [image],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${preview.title} · Rail`,
-      description: preview.description,
-      images: [{ url: image.url, alt: image.alt }],
-    },
-  };
+    path: `/trains/${encodeURIComponent(key)}`,
+    imageAlt: `${preview.title}${preview.journey ? `: ${preview.journey}` : ""} · Rail`,
+  });
 }

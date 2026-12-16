@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TrainStatusPill } from "@/components/StatusPill";
-import { TrainTimeline } from "@/components/TrainTimeline";
+import { StopsSection } from "@/components/StopsSection";
 import { LocalTime } from "@/components/LocalTime";
 import { LastReported } from "@/components/LastReported";
 import { LiveUpdates } from "@/components/LiveUpdates";
@@ -11,7 +11,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { TrainNotices } from "@/components/TrainNotices";
 import { getLiveBoard, getTrain } from "@/lib/amtrak/board";
 import { formatPunctuality } from "@/lib/format";
-import { SAVED_COOKIE } from "@/lib/preferences";
+import { parseStopsView, SAVED_COOKIE, VIEW_COOKIE } from "@/lib/preferences";
 import { trainMetadata } from "@/lib/train-preview";
 
 export async function generateMetadata({
@@ -32,7 +32,8 @@ async function TrainFromParams({
 
 async function TrainBody({ number }: { number: string }) {
   const train = await getTrain(number);
-  const savedCookie = (await cookies()).get(SAVED_COOKIE)?.value ?? "";
+  const cookieStore = await cookies();
+  const savedCookie = cookieStore.get(SAVED_COOKIE)?.value ?? "";
 
   if (!train) {
     const board = await getLiveBoard();
@@ -211,60 +212,23 @@ async function TrainBody({ number }: { number: string }) {
         )}
       </section>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-        <section>
-          <h2 className="font-display text-xl font-semibold text-ink">
-            Stops
-          </h2>
-          <div className="mt-4 rounded-xl border border-line bg-paper px-4 py-2 sm:px-5">
-            <TrainTimeline stops={train.stops} status={train.status} />
-          </div>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl font-semibold text-ink">
-            Positions
-          </h2>
-          {train.positions.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-soft">
-              No position yet.
-            </p>
-          ) : (
-            <ul className="mt-4 space-y-0 overflow-hidden rounded-xl border border-line bg-paper">
-              {train.positions.map((p, i) => (
-                <li
-                  key={`${p.time}-${i}`}
-                  className="flex gap-3 border-b border-line/70 px-4 py-3 last:border-b-0"
-                >
-                  <span className="shrink-0 font-mono text-xs text-ink-soft">
-                    <LocalTime value={p.time} />
-                  </span>
-                  <div>
-                    <p className="text-sm text-ink">{p.description}</p>
-                    {typeof p.speedMph === "number" ? (
-                      <p className="mt-0.5 font-mono text-xs text-rail-deep">
-                        {p.speedMph} mph
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-4 text-xs text-ink-soft">
-            Data from{" "}
-            <a
-              href="https://amtraker.com"
-              className="text-rail hover:underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Amtraker
-            </a>
-            . If you&apos;re on the train, use Amtrak&apos;s Track Your Train map.
-          </p>
-        </section>
-      </div>
+      <StopsSection
+        stops={train.stops}
+        status={train.status}
+        savedView={parseStopsView(cookieStore.get(VIEW_COOKIE)?.value)}
+      />
+      <p className="mt-4 text-xs text-ink-soft">
+        Data from{" "}
+        <a
+          href="https://amtraker.com"
+          className="text-rail hover:underline"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Amtraker
+        </a>
+        . If you&apos;re on the train, use Amtrak&apos;s Track Your Train map.
+      </p>
     </>
   );
 }

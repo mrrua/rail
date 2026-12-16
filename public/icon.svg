@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#304056"/>
-  <path d="M58 28h12v10h8v62H50V38h8V28Z" fill="#F4F7F6"/>
-  <path d="M54 24h20l-4 8H58l-4-8Z" fill="#F4F7F6"/>
-  <circle cx="64" cy="48" r="5" fill="#3F7F7C"/>
-  <path d="M36 96h56M36 104h56" stroke="#F4F7F6" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="92" cy="88" r="6" fill="#FABA36"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#435976"/><stop offset="1" stop-color="#1f2c3d"/></linearGradient>
+    <radialGradient id="glow"><stop offset=".5" stop-color="#f5b02e" stop-opacity=".45"/><stop offset="1" stop-color="#f5b02e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <g transform="translate(256 256) scale(0.94) translate(-256 -262)">
+  <rect x="106" y="300" width="300" height="30" rx="15" fill="#f5f7fa" fill-opacity="0.6"/><rect x="38" y="392" width="436" height="42" rx="21" fill="#f5f7fa" fill-opacity="0.6"/><path d="M226 214L204 214L58 474L122 474Z" fill="#f5f7fa" stroke="#f5f7fa" stroke-width="10" stroke-linejoin="round"/><path d="M286 214L308 214L454 474L390 474Z" fill="#f5f7fa" stroke="#f5f7fa" stroke-width="10" stroke-linejoin="round"/>
+  
+  <circle cx="256" cy="136" r="92" fill="#f5b02e"/>
+  
+  </g>
 </svg>

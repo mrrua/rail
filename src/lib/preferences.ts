@@ -1,15 +1,16 @@
 /** Viewer preferences. They live in cookies so the server can render them without a flash. */
 
-export type TrainsView = "list" | "table";
+/** How a train page lays out its stops. */
+export type StopsView = "list" | "table";
 
-export const VIEW_COOKIE = "rail-trains-view";
+export const VIEW_COOKIE = "rail-stops-view";
 export const SAVED_COOKIE = "rail-saved";
 export type PreferenceName = typeof VIEW_COOKIE | typeof SAVED_COOKIE;
 
 /** Browsers cap cookie lifetimes at 400 days. */
 export const PREFERENCE_MAX_AGE = 400 * 24 * 60 * 60;
 
-export function parseTrainsView(value: string | undefined): TrainsView {
+export function parseStopsView(value: string | undefined): StopsView {
   return value === "table" ? "table" : "list";
 }
 
@@ -48,7 +49,7 @@ export function cleanPreference(name: unknown, value: unknown):
   | { name: PreferenceName; value: string }
   | undefined {
   if (typeof value !== "string") return undefined;
-  if (name === VIEW_COOKIE) return { name, value: parseTrainsView(value) };
+  if (name === VIEW_COOKIE) return { name, value: parseStopsView(value) };
   if (name === SAVED_COOKIE) return { name, value: serializeSaved(parseSaved(value)) };
   return undefined;
 }

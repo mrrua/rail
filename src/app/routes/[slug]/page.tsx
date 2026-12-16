@@ -15,6 +15,7 @@ import {
 import { currentPunctuality } from "@/lib/amtrak/map";
 import { routes as catalogRoutes } from "@/lib/data/routes";
 import { countLine } from "@/lib/format";
+import { shareMetadata } from "@/lib/share-metadata";
 
 export function generateStaticParams() {
   return catalogRoutes.map((route) => ({ slug: route.slug }));
@@ -24,8 +25,15 @@ export async function generateMetadata({
   params,
 }: PageProps<"/routes/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const catalog = catalogRoutes.find((r) => r.slug === slug);
-  return { title: catalog?.name ?? "Route" };
+  const route = catalogRoutes.find((r) => r.slug === slug) ?? (await getRoute(slug));
+  if (!route) return { title: "Route not found" };
+  return shareMetadata({
+    title: route.name,
+    description:
+      `Live status for every Amtrak train on the ${route.name} route, stop by stop. Unofficial Amtrak status.`,
+    path: `/routes/${route.slug}`,
+    imageAlt: `${route.name}: live Amtrak route status · Rail`,
+  });
 }
 
 async function RouteFromParams({

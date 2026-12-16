@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
   deploymentId: deploymentId(),
   // Self-contained server for the Docker image (see Dockerfile).
   output: "standalone",
+  // Link preview fetchers that only read <head>. This replaces Next.js's own list,
+  // so it repeats the ones that matter and adds apps it misses (Bluesky, Signal, Mastodon...).
+  htmlLimitedBots:
+    /bot|crawl|spider|preview|facebookexternalhit|facebookcatalog|WhatsApp|Signal|Cardyb|Mastodon|Iframely|Embedly|Pinterest|Slurp|yandex|tumblr|vkShare|ia_archiver|Yeti|Google-|-Google|Lighthouse/i,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

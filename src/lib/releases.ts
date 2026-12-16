@@ -15,6 +15,19 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.4.1",
+    date: "2026-12-16",
+    summary: "A compact stop table on train pages, a new icon, and better link previews.",
+    changes: [
+      "Stops on a train page now use the full width. The separate Positions box is gone, since it repeated the position at the top of the page.",
+      "On desktop, a train’s stops have an optional compact table, with scheduled and actual times side by side.",
+      "New app icon: tracks running to a signal lamp. It is drawn to fit iPhone and Android home screens, and stays clear in a browser tab.",
+      "Shared links to stations and routes now have their own preview image, like trains, and all of them have a new look.",
+      "Link previews now always use the address the site is opened at, so the image loads.",
+      "The homepage train list is back to a single view, without the table added in 0.4.0.",
+    ],
+  },
+  {
     version: "0.4.0",
     date: "2026-12-16",
     summary: "Pages that update themselves, saved trains and stations, and a compact table.",

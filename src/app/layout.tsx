@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -21,15 +22,26 @@ const title = "Rail: live Amtrak train status";
 const description =
   "Unofficial Amtrak status. Look up a route, a station, or a train number.";
 
-// Social crawlers require publicly reachable, absolute image URLs.
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "https://rail.patat.one");
+/**
+ * Link previews need absolute image URLs on the address people actually use.
+ * Without NEXT_PUBLIC_SITE_URL at build time (the Docker image has none), take
+ * it from the request, so previews never point at some other host.
+ */
+async function siteUrl(): Promise<URL> {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return new URL(process.env.NEXT_PUBLIC_SITE_URL);
+  const requestHeaders = await headers();
+  const first = (name: string) => requestHeaders.get(name)?.split(",")[0].trim();
+  const host = first("x-forwarded-host") || first("host") || "localhost:3000";
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host);
+  const protocol = first("x-forwarded-proto") || (local ? "http" : "https");
+  try {
+    return new URL(`${protocol}://${host}`);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+const metadata: Metadata = {
   applicationName: siteName,
   title: {
     default: title,
@@ -71,11 +83,11 @@ export const metadata: Metadata = {
     description,
     images: [
       {
-        url: "/og.png",
+        url: "/og.jpg",
         width: 1200,
         height: 630,
         alt: "Rail: live Amtrak train status",
-        type: "image/png",
+        type: "image/jpeg",
       },
     ],
   },
@@ -83,12 +95,16 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: [{ url: "/og.png", alt: "Rail: live Amtrak train status" }],
+    images: [{ url: "/og.jpg", alt: "Rail: live Amtrak train status" }],
   },
   other: {
     "mobile-web-app-capable": "yes",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...metadata, metadataBase: await siteUrl() };
+}
 
 export const viewport: Viewport = {
   themeColor: [

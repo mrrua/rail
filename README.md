@@ -25,7 +25,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Share-link previews use `NEXT_PUBLIC_SITE_URL`, which is baked in at build time. Copy the example and set it before `npm run build`:
+Share-link previews need absolute URLs. They use `NEXT_PUBLIC_SITE_URL` if it is set at build time, and otherwise the address of the request. To fix the address, copy the example and set it before `npm run build`:
 
 ```bash
 cp .env.example .env
@@ -35,7 +35,7 @@ cp .env.example .env
 NEXT_PUBLIC_SITE_URL=https://rail.patat.one
 ```
 
-Add to Home Screen uses `/manifest.webmanifest` and `/apple-touch-icon.png`.
+Add to Home Screen uses `/manifest.webmanifest` and `/apple-touch-icon.png`. All icons are drawn by `node scripts/build-icons.mjs`.
 
 ## Deploy
 

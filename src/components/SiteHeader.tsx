@@ -22,9 +22,7 @@ export function SiteHeader() {
       <header className="sticky top-0 z-40 border-b border-line/70 bg-paper">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="group flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-rail text-white shadow-sm shadow-rail/20">
-              <RailMark className="h-5 w-5" />
-            </span>
+            <span aria-hidden="true" className="h-9 w-9 bg-[url(/icon.svg)] bg-contain bg-no-repeat" />
             <span className="flex flex-col leading-none">
               <span className="font-display text-xl font-extrabold tracking-tight text-ink transition-colors group-hover:text-rail-deep">
                 Rail
@@ -85,25 +83,6 @@ export function SiteHeader() {
         </ul>
       </nav>
     </>
-  );
-}
-
-function RailMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <path
-        d="M10 4h4v2h2v14H8V6h2V4Z"
-        fill="currentColor"
-      />
-      <path d="M9 3h6l-1 2H10L9 3Z" fill="currentColor" />
-      <circle cx="12" cy="9" r="1.2" className="fill-rail" />
-      <path
-        d="M5 20h14"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
 

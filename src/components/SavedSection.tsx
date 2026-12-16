@@ -19,7 +19,7 @@ export async function SavedSection({ savedCookie }: { savedCookie: string }) {
   const board = await getLiveBoard();
 
   return (
-    <section className="mx-auto mb-12 max-w-6xl px-4 sm:mb-14 sm:px-6">
+    <section className="mb-12 sm:mb-14">
       <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
         Saved
       </h2>

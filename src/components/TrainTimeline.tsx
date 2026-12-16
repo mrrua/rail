@@ -3,7 +3,22 @@ import type { StopEvent, TrainStatus } from "@/lib/types";
 import { PunctualityPill } from "./StatusPill";
 import { LocalTime, TimezoneNote } from "./LocalTime";
 
-export function TrainTimeline({ stops, status }: { stops: StopEvent[]; status?: TrainStatus }) {
+function stopLabel(stop: StopEvent, focus: boolean, status?: TrainStatus): string {
+  if (stop.state === "skipped") return "Does not stop";
+  if (stop.state === "departed") return "Passed";
+  if (focus) return stop.state === "arrived" ? "At station now" : "Next stop";
+  return status === "complete" ? "No final stop report" : "Upcoming";
+}
+
+export function TrainTimeline({
+  stops,
+  status,
+  compact = false,
+}: {
+  stops: StopEvent[];
+  status?: TrainStatus;
+  compact?: boolean;
+}) {
   const atIndex = stops.findIndex((s) => s.state === "arrived");
   const movingIndex = stops.findIndex((s) => s.state === "en_route");
   const focusIndex = status === "complete" ? -1 : atIndex >= 0 ? atIndex
@@ -23,15 +38,13 @@ export function TrainTimeline({ stops, status }: { stops: StopEvent[]; status?: 
         </div>
         <TimezoneNote />
       </div>
-      <ol className="py-2">
+      {compact ? <StopTable stops={stops} status={status} focusIndex={focusIndex} /> : <ol className="py-2">
         {stops.map((stop, index) => {
           const focus = index === focusIndex;
           const done = stop.state === "departed";
           const skipped = stop.state === "skipped";
           const label = stop.stationName ?? stop.stationCode;
-          const stateLabel = skipped ? "Does not stop" : done ? "Passed" : focus
-            ? stop.state === "arrived" ? "At station now" : "Next stop"
-            : status === "complete" ? "No final stop report" : "Upcoming";
+          const stateLabel = stopLabel(stop, focus, status);
           return (
             <li key={`${stop.stationCode}-${index}`} id={focus ? "current-stop" : undefined}
               aria-current={focus ? "step" : undefined}
@@ -59,9 +72,107 @@ export function TrainTimeline({ stops, status }: { stops: StopEvent[]; status?: 
             </li>
           );
         })}
-      </ol>
+      </ol>}
       {stops.length === 0 ? <p className="py-4 text-sm text-ink-soft">No stops available in this update.</p> : null}
     </div>
+  );
+}
+
+const headClass = "whitespace-nowrap px-2 py-2 text-xs font-semibold";
+const cellClass = "whitespace-nowrap px-2 py-1";
+
+/** One line per stop, with scheduled and actual times side by side. */
+function StopTable({
+  stops,
+  status,
+  focusIndex,
+}: {
+  stops: StopEvent[];
+  status?: TrainStatus;
+  focusIndex: number;
+}) {
+  return (
+    <div className="overflow-x-auto py-2">
+      <table className="w-full text-left text-[13px]">
+        <caption className="sr-only">Stops</caption>
+        <thead className="text-ink-soft">
+          <tr>
+            <th scope="col" className={headClass}>Stop</th>
+            <th scope="col" className={headClass}>Scheduled arrival</th>
+            <th scope="col" className={headClass}>Arrival</th>
+            <th scope="col" className={headClass}>Scheduled departure</th>
+            <th scope="col" className={headClass}>Departure</th>
+            <th scope="col" className={`${headClass} text-right`}>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {stops.map((stop, index) => {
+            const focus = index === focusIndex;
+            const done = stop.state === "departed";
+            const skipped = stop.state === "skipped";
+            // A trip has no arrival at its first stop and no departure from its last.
+            const arrives = index > 0 && !skipped;
+            const departs = index < stops.length - 1 && !skipped;
+            const label = stopLabel(stop, focus, status);
+            return (
+              <tr
+                key={`${stop.stationCode}-${index}`}
+                id={focus ? "current-stop" : undefined}
+                aria-current={focus ? "step" : undefined}
+                className={`scroll-mt-24 border-t border-line/60 ${focus ? "bg-signal/15" : "hover:bg-rail/[0.04]"} ${done ? "text-ink-soft" : "text-ink"}`}
+              >
+                <td className="px-2 py-1">
+                  <span aria-hidden="true" title={label} className={`mr-2 inline-block w-3 text-center text-xs font-bold ${done ? "text-rail" : "text-signal"}`}>
+                    {done ? "✓" : focus ? stop.state === "arrived" ? "●" : "→" : skipped ? "–" : ""}
+                  </span>
+                  <Link prefetch={false} href={`/stations/${stop.stationCode}`} className="font-semibold hover:text-rail hover:underline">
+                    {stop.stationName ?? stop.stationCode}
+                  </Link>
+                  <span className="ml-2 font-mono text-xs text-ink-soft">{stop.stationCode}</span>
+                  <span className="sr-only">, {label}</span>
+                </td>
+                <TimeCell value={arrives ? stop.scheduledArrival : undefined} muted />
+                <TimeCell
+                  value={arrives ? stop.actualArrival ?? stop.estimatedArrival : undefined}
+                  estimated={!stop.actualArrival}
+                />
+                <TimeCell value={departs ? stop.scheduledDeparture : undefined} muted />
+                <TimeCell
+                  value={departs ? stop.actualDeparture ?? stop.estimatedDeparture : undefined}
+                  estimated={!stop.actualDeparture}
+                />
+                <td className={`${cellClass} text-right`}>
+                  {skipped ? "Does not stop" : <PunctualityPill value={stop.punctuality} />}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TimeCell({
+  value,
+  estimated = false,
+  muted = false,
+}: {
+  value?: string;
+  estimated?: boolean;
+  muted?: boolean;
+}) {
+  return (
+    <td className={`${cellClass} tabular-nums ${muted ? "text-ink-soft" : ""}`}>
+      {value ? (
+        <>
+          <LocalTime value={value} />
+          {estimated && !muted ? <span className="ml-1 text-xs text-ink-soft">est.</span> : null}
+        </>
+      ) : (
+        <span className="text-ink-soft/60">–</span>
+      )}
+    </td>
   );
 }
 
