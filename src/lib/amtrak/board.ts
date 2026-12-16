@@ -246,6 +246,11 @@ export async function routeMatrix(slug: string) {
   return buildRouteMatrix(await trainsForRoute(slug));
 }
 
+/** Changes whenever a page showing this board would look different. */
+export function boardVersion(board: LiveBoard): string {
+  return `${board.updatedAt}|${board.source}|${board.error ? "error" : "ok"}`;
+}
+
 export async function getBoardMeta() {
   const board = await getLiveBoard();
   return { source: board.source, updatedAt: board.updatedAt, error: board.error };

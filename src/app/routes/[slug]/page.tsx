@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import { RouteMatrix } from "@/components/RouteMatrix";
 import { TrainStatusPill } from "@/components/StatusPill";
 import { TrainFlags } from "@/components/TrainNotices";
@@ -48,6 +49,7 @@ async function RouteBody({ slug }: { slug: string }) {
 
   return (
     <>
+      <LiveUpdates />
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-soft">
         Route
       </p>

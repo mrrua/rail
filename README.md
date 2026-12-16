@@ -11,6 +11,7 @@ Unofficial. Not affiliated with Amtrak. Use at your own risk.
 - **Routes** — system status, plus a stop matrix and the trains currently on that line
 - **Stations** — departed trains and the next one due
 - **Trains** — progress, punctuality, and where that consist is right now
+- **Saved** — starred trains and stations, kept in a cookie and shown at the top of the homepage
 - **Search** — train number, train id, route name, or a station on the route
 
 Several trains can share a number on the same day. Rail keeps them as separate trips (`7-19`, not just `7`) and prefers the one that is actually moving.

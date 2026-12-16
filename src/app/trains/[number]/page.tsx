@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TrainStatusPill } from "@/components/StatusPill";
 import { TrainTimeline } from "@/components/TrainTimeline";
 import { LocalTime } from "@/components/LocalTime";
 import { LastReported } from "@/components/LastReported";
+import { LiveUpdates } from "@/components/LiveUpdates";
+import { SaveButton } from "@/components/SaveButton";
 import { TrainNotices } from "@/components/TrainNotices";
 import { getLiveBoard, getTrain } from "@/lib/amtrak/board";
 import { formatPunctuality } from "@/lib/format";
+import { SAVED_COOKIE } from "@/lib/preferences";
 import { trainMetadata } from "@/lib/train-preview";
 
 export async function generateMetadata({
@@ -28,6 +32,7 @@ async function TrainFromParams({
 
 async function TrainBody({ number }: { number: string }) {
   const train = await getTrain(number);
+  const savedCookie = (await cookies()).get(SAVED_COOKIE)?.value ?? "";
 
   if (!train) {
     const board = await getLiveBoard();
@@ -37,6 +42,7 @@ async function TrainBody({ number }: { number: string }) {
 
     return (
       <div className="max-w-3xl">
+        <LiveUpdates />
         <p className="font-mono text-sm text-rail">Train {number}</p>
         <h1 className="mt-2 font-display text-3xl font-bold text-ink">
           {catalogHit ? `${catalogHit.name} ${number}` : `Train ${number}`}
@@ -45,12 +51,19 @@ async function TrainBody({ number }: { number: string }) {
           This train isn&apos;t in the latest update.
         </p>
         {catalogHit ? (
-          <Link
-            href={`/routes/${catalogHit.slug}`}
-            className="mt-6 inline-flex text-sm font-semibold text-rail hover:underline"
-          >
-            See {catalogHit.name}
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <SaveButton
+              item={{ kind: "train", key: number }}
+              name={`train ${number}`}
+              savedCookie={savedCookie}
+            />
+            <Link
+              href={`/routes/${catalogHit.slug}`}
+              className="text-sm font-semibold text-rail hover:underline"
+            >
+              See {catalogHit.name}
+            </Link>
+          </div>
         ) : null}
       </div>
     );
@@ -71,6 +84,7 @@ async function TrainBody({ number }: { number: string }) {
 
   return (
     <>
+      <LiveUpdates />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-soft">
@@ -93,7 +107,14 @@ async function TrainBody({ number }: { number: string }) {
             )}
           </p>
         </div>
-        <TrainStatusPill status={train.status} />
+        <div className="flex items-center gap-3">
+          <TrainStatusPill status={train.status} />
+          <SaveButton
+            item={{ kind: "train", key: train.number }}
+            name={`train ${train.number}`}
+            savedCookie={savedCookie}
+          />
+        </div>
       </div>
 
       <TrainNotices alerts={train.alerts} quietMinutes={train.quietMinutes} />

@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LiveUpdates } from "@/components/LiveUpdates";
+import { SaveButton } from "@/components/SaveButton";
 import { StationBoard } from "@/components/StationBoard";
 import { getStation, stationBoard } from "@/lib/amtrak/board";
 import { stations as catalogStations } from "@/lib/data/stations";
+import { SAVED_COOKIE } from "@/lib/preferences";
+import { stationMetadata } from "@/lib/station-preview";
 
 export function generateStaticParams() {
   return catalogStations.slice(0, 40).map((station) => ({
@@ -15,7 +20,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/stations/[code]">): Promise<Metadata> {
   const { code } = await params;
-  return { title: `Station ${code.toUpperCase()}` };
+  return stationMetadata(code);
 }
 
 async function StationFromParams({
@@ -32,15 +37,24 @@ async function StationBody({ code }: { code: string }) {
   if (!station) notFound();
 
   const board = await stationBoard(station.code);
+  const savedCookie = (await cookies()).get(SAVED_COOKIE)?.value ?? "";
   const arriving = board.filter((i) => i.kind === "arriving");
   const departed = board.filter((i) => i.kind === "departed");
 
   return (
     <>
+      <LiveUpdates />
       <p className="font-mono text-sm font-semibold text-rail">{station.code}</p>
-      <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-ink">
-        {station.name}
-      </h1>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink">
+          {station.name}
+        </h1>
+        <SaveButton
+          item={{ kind: "station", key: station.code }}
+          name={station.name}
+          savedCookie={savedCookie}
+        />
+      </div>
       <p className="mt-3 text-base text-ink-soft">
         Arrivals and departures.
       </p>

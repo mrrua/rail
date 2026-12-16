@@ -1,9 +1,12 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DataSourceBadge } from "@/components/DataSourceBadge";
 import { HeroRails } from "@/components/HeroRails";
-import { TrainFlags } from "@/components/TrainNotices";
 import { RouteStatusTable } from "@/components/RouteStatusTable";
+import { LiveUpdates } from "@/components/LiveUpdates";
+import { RunningTrains, type RunningTrain } from "@/components/RunningTrains";
+import { SavedSection } from "@/components/SavedSection";
 import {
   TrainSearch,
   type RouteSearchItem,
@@ -18,6 +21,7 @@ import {
 import { currentPunctuality } from "@/lib/amtrak/map";
 import { countLine } from "@/lib/format";
 import { currentVersion } from "@/lib/releases";
+import { parseTrainsView, SAVED_COOKIE, VIEW_COOKIE } from "@/lib/preferences";
 
 async function HeroSearch() {
   const board = await getLiveBoard();
@@ -55,24 +59,40 @@ async function HeroSearch() {
 }
 
 async function SystemStatus() {
-  const [totals, routes, meta, board] = await Promise.all([
+  const [totals, routes, meta, board, cookieStore] = await Promise.all([
     getSystemTotals(),
     getRoutes(),
     getBoardMeta(),
     getLiveBoard(),
+    cookies(),
   ]);
 
-  const featured = board.trains
+  const running: RunningTrain[] = board.trains
     .filter((t) => t.status === "active")
     .sort(
       (a, b) =>
         a.routeName.localeCompare(b.routeName) ||
         a.number.localeCompare(b.number, undefined, { numeric: true }),
-    );
+    )
+    .map((train) => ({
+      id: train.id,
+      number: train.number,
+      routeName: train.routeName,
+      routeSlug: train.routeSlug,
+      from: board.stationByCode[train.originCode]?.city ?? train.originCode,
+      to: board.stationByCode[train.destinationCode]?.city ?? train.destinationCode,
+      location: train.locationLabel,
+      speedMph: train.speedMph,
+      punctuality: currentPunctuality(train),
+      hasAlert: Boolean(train.alerts?.length),
+      quietMinutes: train.quietMinutes,
+    }));
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="mb-7 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <section className="py-10 sm:py-14">
+      <LiveUpdates />
+      <SavedSection savedCookie={cookieStore.get(SAVED_COOKIE)?.value ?? ""} />
+      <div className="mx-auto mb-7 flex max-w-6xl flex-col gap-3 px-4 sm:mb-8 sm:flex-row sm:px-6 sm:items-end sm:justify-between">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
             Running
@@ -92,60 +112,17 @@ async function SystemStatus() {
         />
       </div>
 
-      <div className="mb-12 overflow-hidden rounded-2xl border border-line/80 bg-paper/90 sm:mb-14">
-        {featured.length === 0 ? (
-          <p className="px-4 py-5 text-sm text-ink-soft">
-            No trains are out in this update.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line/50">
-            {featured.map((train) => {
-              const origin = board.stationByCode[train.originCode];
-              const dest = board.stationByCode[train.destinationCode];
-              return (
-                <li key={train.id}>
-                  <Link
-                    href={`/trains/${train.id}`}
-                    className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3 transition hover:bg-rail/[0.04] sm:px-5"
-                  >
-                    <span className="shrink-0 font-mono text-base font-semibold text-ink">
-                      {train.number}
-                      <span className="ml-1.5 text-xs font-normal text-ink-soft">
-                        {train.id}
-                      </span>
-                    </span>
-                    <span className="min-w-40 flex-1 text-sm text-ink-soft">
-                      {train.routeName}
-                    </span>
-                    <span className="text-sm text-ink">
-                      {origin?.city ?? train.originCode} →{" "}
-                      {dest?.city ?? train.destinationCode}
-                    </span>
-                    <span className="text-sm text-ink-soft">
-                      {train.locationLabel ?? "No position yet"}
-                    </span>
-                    <TrainFlags
-                      hasAlert={Boolean(train.alerts?.length)}
-                      quietMinutes={train.quietMinutes}
-                      punctuality={currentPunctuality(train)}
-                    />
-                    {typeof train.speedMph === "number" ? (
-                      <span className="ml-auto font-mono text-xs font-semibold text-signal">
-                        {train.speedMph} mph
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      <RunningTrains
+        trains={running}
+        savedView={parseTrainsView(cookieStore.get(VIEW_COOKIE)?.value)}
+      />
 
-      <h2 className="mb-5 font-display text-2xl font-bold tracking-tight text-ink">
-        All routes
-      </h2>
-      <RouteStatusTable routes={routes} />
+      <div className="mx-auto mt-12 max-w-6xl px-4 sm:mt-14 sm:px-6">
+        <h2 className="mb-5 font-display text-2xl font-bold tracking-tight text-ink">
+          All routes
+        </h2>
+        <RouteStatusTable routes={routes} />
+      </div>
     </section>
   );
 }

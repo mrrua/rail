@@ -15,6 +15,17 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.4.0",
+    date: "2026-12-16",
+    summary: "Pages that update themselves, saved trains and stations, and a compact table.",
+    changes: [
+      "Pages with live data now update themselves about once a minute while they are open. If you lose signal, the page stays as it was.",
+      "Save a train or a station, and it shows at the top of the homepage. Saved trains follow the train number, so they keep working every day. No account needed.",
+      "On desktop, the homepage train list has an optional compact table. It uses the full width, and you can sort it by any column.",
+      "Station pages now use the station’s name in browser tabs and shared links, instead of its code.",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2026-12-15",
     summary: "Full station boards, service alerts, and delays at a glance.",

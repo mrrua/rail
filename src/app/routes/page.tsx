@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DataSourceBadge } from "@/components/DataSourceBadge";
 import { RouteStatusTable } from "@/components/RouteStatusTable";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import { getBoardMeta, getRoutes, getSystemTotals } from "@/lib/amtrak/board";
 import { countLine } from "@/lib/format";
 
@@ -18,6 +19,7 @@ async function RoutesBody() {
 
   return (
     <>
+      <LiveUpdates />
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-2xl text-base leading-relaxed text-ink-soft">
           {countLine([

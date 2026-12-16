@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DataSourceBadge } from "@/components/DataSourceBadge";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import {
   getBoardMeta,
   trainsGroupedByRoute,
@@ -20,6 +21,7 @@ async function TrainsBody() {
 
   return (
     <>
+      <LiveUpdates />
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-2xl text-base leading-relaxed text-ink-soft">
           Bold numbers are out. A dot means the train moved recently.
